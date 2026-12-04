@@ -61,6 +61,8 @@ vi.mock("@/lib/db", () => ({
   },
 }))
 
+import { REGISTRATION_VAR } from "@/lib/auth/registration"
+
 import LoginPage from "./page"
 
 /**
@@ -195,5 +197,33 @@ describe("Requirement 7.5 — one message, attributing nothing", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("")
     expect(screen.getByLabelText("Password")).toHaveValue("")
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
+  })
+})
+
+describe("the way to a new account follows RPT_REGISTRATION", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  test("closed, there is no link to /register and the footer says why", async () => {
+    vi.stubEnv(REGISTRATION_VAR, undefined)
+    await renderLoginPage()
+
+    expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull()
+    expect(document.querySelector('a[href="/register"]')).toBeNull()
+    expect(screen.getByText("New accounts are paused for now.")).toBeInTheDocument()
+    // Signing in is the same form either way.
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
+  })
+
+  test("open, the footer links to /register", async () => {
+    vi.stubEnv(REGISTRATION_VAR, "open")
+    await renderLoginPage()
+
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      "/register"
+    )
+    expect(screen.queryByText("New accounts are paused for now.")).toBeNull()
   })
 })
