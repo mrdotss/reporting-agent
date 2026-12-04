@@ -84,7 +84,7 @@ REQUIRED_PINS = {
 # because none of the three agree on the two.
 RENDER_PINS = {
     "python-docx": ("python-docx==1.2.0", "docx"),
-    "pypdf": ("pypdf==6.16.1", "pypdf"),
+    "pypdf": ("pypdf==6.19.0", "pypdf"),
     "matplotlib": ("matplotlib==3.11.1", "matplotlib"),
 }
 

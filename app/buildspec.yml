@@ -20,9 +20,9 @@ version: 0.2
 env:
   shell: bash
   variables:
-    NODE_VERSION: "24.19.0"     # /usr/bin/node on the app server
+    NODE_VERSION: "24.23.0"     # /usr/bin/node on the app server
     PNPM_VERSION: "11.20.0"
-    UV_VERSION: "0.12.2"
+    UV_VERSION: "0.13.12"
     ESBUILD_VERSION: "0.28.1"   # the version the app's lockfile already resolves
     RELEASE_BUCKET: reporting-agent-releases-279199663312-us-east-1
     DEPLOY_APPLICATION: reporting-agent-app

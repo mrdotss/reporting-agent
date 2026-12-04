@@ -27,7 +27,7 @@
 # operating-system processes, and a minor-version difference is a difference in
 # Decimal and JSON behaviour (Req 17.9; see .python-version and requires-python).
 ARG PYTHON_VERSION=3.12
-FROM --platform=linux/arm64 node:24.19.0-bookworm-slim AS chart_engine
+FROM --platform=linux/arm64 node:24.23.0-bookworm-slim AS chart_engine
 WORKDIR /chart-renderer
 COPY chart-renderer/package.json chart-renderer/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
@@ -43,9 +43,9 @@ COPY chart-renderer/*.mjs ./
 # fails the build instead of being installed. Only the RPMs a headless .docx -> .pdf
 # conversion needs leave this stage — no Calc, Impress, Draw, Base, Java or GUI plugins.
 FROM --platform=linux/arm64 public.ecr.aws/amazonlinux/amazonlinux:2023 AS libreoffice
-ARG LO_RELEASE=26.2.6.3
+ARG LO_RELEASE=26.2.7.3
 ARG LO_SERIES=26.2
-ARG LO_SHA256=010998b6aa6337e1f036e37657684a4d6cfa8e0f4ddc85a58e9a46950302baf8
+ARG LO_SHA256=e7a47b2b949f262a05357e60ba521f75658207e914bd6e126279c6ec56e17a34
 RUN dnf install -y tar gzip \
  && curl -fsSL -o /tmp/lo.tar.gz \
       "https://downloadarchive.documentfoundation.org/libreoffice/old/${LO_RELEASE}/rpm/aarch64/LibreOffice_${LO_RELEASE}_Linux_aarch64_rpm.tar.gz" \
@@ -180,10 +180,12 @@ COPY --from=chart_engine /chart-renderer ./chart-renderer
 #
 # pip itself first, pinned by hash. Amazon Linux's python3.12 seeds the venv with pip
 # 23.2.1, which does not match `PyJWT[crypto]` (msal's requirement) to the lock's `pyjwt`
-# pin: it resolves a different pyjwt and then refuses it as unpinned. 25.0.1 is the pip
-# the previous (Debian) image installed this lock with.
+# pin: it resolves a different pyjwt and then refuses it as unpinned. 25.0.1 was the pip
+# the previous (Debian) image installed this lock with; 26.3 replaced it for the pip
+# advisories fixed in 25.3-26.2 (sdist tar extraction, tar/zip confusion, entry-point
+# path traversal) and was checked against this lock with --require-hashes.
 COPY requirements.lock ./
-RUN echo "pip==25.0.1 --hash=sha256:c46efd13b6aa8279f33f2864459c8ce587ea6a1a59ee20de055868d8f7688f7f" > /tmp/pip.lock \
+RUN echo "pip==26.3 --hash=sha256:f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13" > /tmp/pip.lock \
  && pip install --no-cache-dir --require-hashes -r /tmp/pip.lock \
  && rm /tmp/pip.lock \
  && pip install --no-cache-dir --require-hashes -r requirements.lock
