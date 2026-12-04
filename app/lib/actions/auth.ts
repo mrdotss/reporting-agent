@@ -13,6 +13,7 @@ import {
   hashPassword,
   verifyPassword,
 } from "@/lib/auth/password"
+import { isRegistrationOpen } from "@/lib/auth/registration"
 import {
   createSession,
   destroySession,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/auth/session"
 import { getDb } from "@/lib/db"
 import { users } from "@/lib/db/schema"
+import { messageText } from "@/lib/messages/catalog"
 import { seedStarterTemplates } from "@/lib/templates/seed"
 import {
   DEFAULT_RETURN_TO,
@@ -162,6 +164,15 @@ const EMAIL_UNAVAILABLE_MESSAGE = "That email address is not available."
 const INVALID_CREDENTIALS_MESSAGE =
   "Those sign-in details were not accepted. Check them and try again."
 
+/**
+ * Registration is closed (`RPT_REGISTRATION` is not `open`). The same sentence the
+ * closed `/register` page shows, from the message catalog. The fallback only covers a
+ * catalog that lost the id, which the catalog's own guard already fails on.
+ */
+const REGISTRATION_CLOSED_MESSAGE =
+  messageText("ui.auth.registration_closed_body", "en") ??
+  "Sign-ups are closed for now."
+
 /** The change-password rejection. */
 const CURRENT_PASSWORD_REJECTED_MESSAGE =
   "The current password was not accepted."
@@ -190,6 +201,8 @@ const INVALID_CREDENTIALS = errorState(INVALID_CREDENTIALS_MESSAGE)
 const EMAIL_UNAVAILABLE = errorState(EMAIL_UNAVAILABLE_MESSAGE)
 
 const CURRENT_PASSWORD_REJECTED = errorState(CURRENT_PASSWORD_REJECTED_MESSAGE)
+
+const REGISTRATION_CLOSED = errorState(REGISTRATION_CLOSED_MESSAGE)
 
 // --- Boundary schemas (Requirement 7.7) -------------------------------------
 
@@ -392,7 +405,8 @@ async function recordRejectedAttempt(emailNormalized: string): Promise<void> {
 
 /**
  * Create an account, sign the visitor in, and land them on the dashboard
- * (Requirement 7.1).
+ * (Requirement 7.1). Only while registration is open (`lib/auth/registration.ts`):
+ * closed, every submission gets the same refusal and nothing is read or written.
  *
  * Both duplicate-email gates are here on purpose, and they are not redundant:
  *
@@ -414,6 +428,12 @@ export async function registerAction(
   _previousState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
+  // Checked first, before anything is parsed, read or hashed. The closed page
+  // shows no form, but this action is reachable by a direct POST, and a form
+  // loaded before sign-up closed can still submit. The answer names no field and
+  // says nothing about the address submitted.
+  if (!isRegistrationOpen()) return REGISTRATION_CLOSED
+
   const submittedEmail = formData.get("email")
 
   const parsed = registerInputSchema.safeParse({

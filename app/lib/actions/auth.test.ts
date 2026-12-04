@@ -66,6 +66,7 @@ import {
 } from "@/lib/actions/auth"
 import { hashPassword } from "@/lib/auth/password"
 import { FAILED_THRESHOLD, WINDOW_MINUTES } from "@/lib/auth/lockout"
+import { REGISTRATION_VAR } from "@/lib/auth/registration"
 import { loginAttempts, sessions, users } from "@/lib/db/schema"
 import { FakeCookieStore, redirectTarget } from "@/test/next-doubles"
 
@@ -103,6 +104,10 @@ const INVALID_CREDENTIALS_MESSAGE =
 
 /** Requirement 7.2's rejection, which must stay *different* from the above. */
 const EMAIL_UNAVAILABLE_MESSAGE = "That email address is not available."
+
+/** Sign-up is closed (`RPT_REGISTRATION` is not `open`). Restated for the same reason. */
+const REGISTRATION_CLOSED_MESSAGE =
+  "We are not creating new accounts at the moment. If you already have one, sign in as usual."
 
 // --- The recording database ------------------------------------------------
 
@@ -279,6 +284,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
 })
 
 // --- Helpers ---------------------------------------------------------------
@@ -459,6 +465,7 @@ describe("Requirements 1.7, 1.8, 3.6 — one response for every refusal", () => 
     // module serialized identically, that test would pass without meaning
     // anything. Requirement 7.2's rejection is a *different* response, and this
     // is what proves the comparison has resolution.
+    vi.stubEnv(REGISTRATION_VAR, "open")
     db.seed(users, [{ id: ACCOUNT_ID }])
 
     const registerRejection = await registerAction(
@@ -570,4 +577,80 @@ describe("no refusal path grants a session", () => {
     },
     ARGON2_TIMEOUT_MS
   )
+})
+
+describe("registration closed", () => {
+  test(
+    "every submission is refused before anything is read, hashed or written",
+    async () => {
+      // Closed is the default, so nothing is stubbed: an unset setting is the
+      // case that matters most.
+      vi.stubEnv(REGISTRATION_VAR, undefined)
+
+      // A valid new address, an address that is taken, and a malformed one all
+      // get the one answer, so it says nothing about the address submitted.
+      db.seed(users, [{ id: ACCOUNT_ID }])
+      const submissions = [
+        credentials(UNKNOWN_EMAIL, ACCOUNT_PASSWORD),
+        credentials(ACCOUNT_EMAIL, ACCOUNT_PASSWORD),
+        credentials("not-an-address", "short"),
+        new FormData(),
+      ]
+
+      for (const submission of submissions) {
+        const state = await registerAction(undefined, submission)
+        expect(state).toStrictEqual({
+          status: "error",
+          message: REGISTRATION_CLOSED_MESSAGE,
+        })
+      }
+
+      expect(db.operations).toEqual([])
+      expect(cookieStore.writes).toEqual([])
+    },
+    ARGON2_TIMEOUT_MS
+  )
+
+  test("a value other than `open` keeps it closed", async () => {
+    vi.stubEnv(REGISTRATION_VAR, "true")
+
+    const state = await registerAction(
+      undefined,
+      credentials(UNKNOWN_EMAIL, ACCOUNT_PASSWORD)
+    )
+
+    expect(state?.message).toBe(REGISTRATION_CLOSED_MESSAGE)
+    expect(db.operations).toEqual([])
+  })
+
+  test(
+    "open, the same submission creates the account",
+    async () => {
+      // Non-vacuity for the two tests above: an action that refused every
+      // registration would pass them.
+      vi.stubEnv(REGISTRATION_VAR, "open")
+
+      const target = await redirectTarget(
+        registerAction(undefined, credentials(UNKNOWN_EMAIL, ACCOUNT_PASSWORD))
+      )
+
+      expect(target).toBe("/dashboard")
+      expect(db.operationsOn(users).map(({ kind }) => kind)).toEqual([
+        "select",
+        "insert",
+      ])
+    },
+    ARGON2_TIMEOUT_MS
+  )
+
+  test("signing in is unaffected", async () => {
+    vi.stubEnv(REGISTRATION_VAR, undefined)
+    seedAccount()
+
+    const target = await redirectTarget(
+      loginAction(undefined, credentials(ACCOUNT_EMAIL, ACCOUNT_PASSWORD))
+    )
+
+    expect(target).toBe("/dashboard")
+  }, ARGON2_TIMEOUT_MS)
 })

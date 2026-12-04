@@ -6,6 +6,8 @@ import { LoginForm } from "@/components/auth/login-form"
 import { AuthFormColumn } from "@/components/auth/auth-form-column"
 import { AuthPanel } from "@/components/auth/auth-panel"
 import { RETURN_TO_PARAM } from "@/lib/auth/guard"
+import { isRegistrationOpen } from "@/lib/auth/registration"
+import { messageText } from "@/lib/messages/catalog"
 import { safeReturnTo } from "@/lib/validation"
 
 /**
@@ -21,6 +23,11 @@ import { safeReturnTo } from "@/lib/validation"
  * import that constant. The parameter *name* therefore travels down as a prop
  * (see {@link LoginForm}); the literal `"returnTo"` exists exactly once in this
  * app, in the module that also writes it into the redirect URL.
+ *
+ * The link to `/register` is offered only while sign-up is open
+ * (`lib/auth/registration.ts`); closed, the footer says new accounts are paused.
+ * Awaiting `searchParams` already renders this page per request, so the setting is
+ * read at request time, not frozen at build.
  */
 
 export const metadata: Metadata = {
@@ -66,12 +73,16 @@ export default async function LoginPage({
         title="Welcome back"
         description="Sign in with the email and password you registered with."
         footer={
-          <>
-            New to Utilize Space?{" "}
-            <Link href="/register" className="rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30">
-              Create an account
-            </Link>
-          </>
+          isRegistrationOpen() ? (
+            <>
+              New to Utilize Space?{" "}
+              <Link href="/register" className="rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30">
+                Create an account
+              </Link>
+            </>
+          ) : (
+            messageText("ui.auth.signin_registration_closed", "en")
+          )
         }
       >
         <LoginForm returnToParam={RETURN_TO_PARAM} returnTo={returnTo} />

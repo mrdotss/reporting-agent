@@ -1470,6 +1470,22 @@ export const MESSAGE_CATALOG = {
     en: "A section",
     id: "Sebuah bagian",
   },
+  "ui.auth.registration_closed_title": {
+    en: "Sign-ups are closed for now",
+    id: "Pendaftaran ditutup untuk sementara",
+  },
+  "ui.auth.registration_closed_body": {
+    en: "We are not creating new accounts at the moment. If you already have one, sign in as usual.",
+    id: "Saat ini kami tidak membuat akun baru. Jika Anda sudah punya akun, masuk seperti biasa.",
+  },
+  "ui.auth.registration_closed_action": {
+    en: "Go to sign in",
+    id: "Ke halaman masuk",
+  },
+  "ui.auth.signin_registration_closed": {
+    en: "New accounts are paused for now.",
+    id: "Pembuatan akun baru dihentikan untuk sementara.",
+  },
   "ui.download.docx": {
     en: "Download Word",
     id: "Unduh Word",

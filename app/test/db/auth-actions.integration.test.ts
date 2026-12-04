@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { withScratchSchema } from "@/test/db/scratch-schema"
 
@@ -130,6 +130,7 @@ import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres"
 
 import { loginAction, logoutAction, registerAction } from "@/lib/actions/auth"
 import { FAILED_THRESHOLD, WINDOW_MINUTES } from "@/lib/auth/lockout"
+import { REGISTRATION_VAR } from "@/lib/auth/registration"
 import { hashPassword } from "@/lib/auth/password"
 import { SESSION_COOKIE, createSession } from "@/lib/auth/session"
 import * as schema from "@/lib/db/schema"
@@ -399,6 +400,17 @@ async function presentSessionFor(userId: string): Promise<string> {
 // --- Registration ----------------------------------------------------------
 
 describe("registerAction", () => {
+  // Sign-up is closed unless `RPT_REGISTRATION` is `open`; these tests are about
+  // what an open registration writes. The closed path is covered in
+  // `lib/actions/auth.test.ts`.
+  beforeEach(() => {
+    vi.stubEnv(REGISTRATION_VAR, "open")
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   test(
     "Requirements 7.1, 7.3 — creates the user in both forms, a session, and redirects",
     async () => {

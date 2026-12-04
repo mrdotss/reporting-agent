@@ -2,7 +2,7 @@ import { GaugeIcon } from "@phosphor-icons/react/ssr"
 
 /**
  * The form half of the sign-in and register pages: a heading, a sentence, the form,
- * and the switch to the other page, centred in the column.
+ * and the switch to the other page (when there is one), centred in the column.
  *
  * Below `lg`, where the navy panel is hidden, a small wordmark sits above the form so
  * the page still says whose it is.
@@ -15,7 +15,7 @@ export function AuthFormColumn({
 }: Readonly<{
   title: string
   description: string
-  footer: React.ReactNode
+  footer?: React.ReactNode
   children: React.ReactNode
 }>) {
   return (
@@ -36,7 +36,9 @@ export function AuthFormColumn({
 
           {children}
 
-          <p className="text-center text-sm text-muted-foreground">{footer}</p>
+          {footer === undefined ? null : (
+            <p className="text-center text-sm text-muted-foreground">{footer}</p>
+          )}
         </div>
       </div>
     </div>
