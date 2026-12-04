@@ -1,6 +1,6 @@
 [project]
 name = "reporting-agent"
-version = "0.2.1"
+version = "0.2.2"
 description = "Deterministic infrastructure utilization collector on Bedrock AgentCore Runtime"
 requires-python = "==3.12.*"          # pinned: Property 2.4 needs one hash across two processes
 dependencies = [
@@ -46,7 +46,14 @@ dependencies = [
   # pypdf extracts the produced .pdf's text so the fidelity gate can assert every
   # ledger `formatted` string is locatable in it (Req 33.5). Pure Python
   # (py3-none-any), so there is nothing arm64-specific to go wrong in the image.
-  "pypdf==6.16.1",
+  #
+  # Held at 6.19.0, the last release whose extract_text() keeps the line break inside a
+  # wrapped table cell. 6.20.0 joins the two lines with no space ("est. fromhourly
+  # averages"), so a figure LibreOffice wraps inside a cell is no longer locatable and
+  # the gate withholds a correct report (seen on an AWS monthly run, 2026-12-04). The
+  # pypdf advisories fixed after 6.19.0 are parser DoS on crafted PDFs; this package
+  # only ever reads PDFs the pipeline itself just produced.
+  "pypdf==6.19.0",
   # segno draws the QR code on the document control page that opens the report's proof
   # page. Pure Python (py3-none-any) with no dependencies, and its PNG output is
   # deterministic, so a re-render draws the same bytes.
@@ -74,7 +81,7 @@ dependencies = [
   # Pure Python, but it binds cairo, pango and gdk-pixbuf through cffi, so the Dockerfile
   # installs those four system packages. They are the only non-LibreOffice system
   # dependency this image has.
-  "weasyprint==69.0",
+  "weasyprint==70.0",
 ]
 
 # --- Three deliberate absences ------------------------------------------------
